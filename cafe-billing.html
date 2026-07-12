@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Riya Cafe — Billing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --bg: #14100D;
+    --bg-soft: #1D1712;
+    --panel: #211A15;
+    --paper: #F7F1E6;
+    --paper-shadow: #EAE0CD;
+    --ink: #241A12;
+    --brass: #C08A44;
+    --brass-light: #DCB679;
+    --brass-dark: #96692F;
+    --forest: #4C5C46;
+    --muted: #9C8E7E;
+    --muted-dark: #6B5F51;
+    --line: rgba(36,26,18,0.14);
+    --hair: rgba(220,182,121,0.16);
+  }
+  *{box-sizing:border-box;}
+  html{ scroll-behavior:smooth; }
+
+  /* Decorative cafe-interior atmosphere: warm pendant-light bokeh + wood-grain texture,
+     built entirely from CSS gradients (no stock photo, so it stays crisp and license-free) */
+  body{
+    margin:0;
+    position:relative;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(220,182,121,0.16) 0%, transparent 16%),
+      radial-gradient(circle at 46% 4%, rgba(220,182,121,0.10) 0%, transparent 13%),
+      radial-gradient(circle at 78% 10%, rgba(220,182,121,0.14) 0%, transparent 15%),
+      radial-gradient(circle at 92% 30%, rgba(220,182,121,0.07) 0%, transparent 20%),
+      repeating-linear-gradient(115deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 26px),
+      repeating-linear-gradient(25deg, rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 1px, transparent 1px, transparent 52px),
+      radial-gradient(circle at 15% 0%, #241C15 0%, transparent 45%),
+      radial-gradient(circle at 85% 100%, #1B140F 0%, transparent 50%),
+      var(--bg);
+    color: var(--paper);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    /* faint scattered coffee-bean motif, drawn as an inline SVG data-uri so no external asset is needed */
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    opacity:0.06;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23DCB679' stroke-width='2'%3E%3Cellipse cx='30' cy='30' rx='14' ry='9' transform='rotate(30 30 30)'/%3E%3Cpath d='M20 30 Q30 22 40 30' /%3E%3Cellipse cx='120' cy='70' rx='14' ry='9' transform='rotate(-20 120 70)'/%3E%3Cpath d='M108 70 Q120 62 132 70' /%3E%3Cellipse cx='70' cy='130' rx='14' ry='9' transform='rotate(60 70 130)'/%3E%3Cpath d='M58 132 Q70 122 82 128' /%3E%3C/g%3E%3C/svg%3E");
+    background-size: 320px 320px;
+    z-index:0;
+  }
+  header, .layout{ position:relative; z-index:1; }
+
+  header{
+    padding: 40px clamp(20px,4vw,56px) 24px;
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:14px;
+    border-bottom:1px solid var(--hair);
+  }
+  .brandmark{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .brandmark .ring{
+    width:44px; height:44px;
+    border-radius:50%;
+    border:1.5px solid var(--brass);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:17px;
+    color: var(--brass-light);
+    flex-shrink:0;
+  }
+  header h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size: clamp(26px,3vw,36px);
+    margin:0;
+    letter-spacing:-0.3px;
+    line-height:1;
+  }
+  header h1 em{ font-style:normal; color: var(--brass-light); }
+  .tagline{
+    font-size:11.5px;
+    color: var(--muted);
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    margin-top:6px;
+  }
+  .badge{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color: var(--brass-light);
+    border:1px solid var(--hair);
+    padding:6px 14px;
+    border-radius:999px;
+    letter-spacing:0.06em;
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 32px;
+    padding: 32px clamp(20px,4vw,56px) 70px;
+    align-items:start;
+  }
+  @media (max-width: 880px){
+    .layout{ grid-template-columns: 1fr; }
+  }
+
+  /* ---- Menu side ---- */
+  .tabs{
+    display:flex;
+    gap:8px;
+    margin-bottom:22px;
+    flex-wrap:wrap;
+  }
+  .tab{
+    background:transparent;
+    border:1px solid var(--hair);
+    color: var(--muted);
+    padding:9px 18px;
+    border-radius:999px;
+    font-family:'Inter',sans-serif;
+    font-size:12.5px;
+    font-weight:500;
+    letter-spacing:0.02em;
+    cursor:pointer;
+    transition: all .18s ease;
+  }
+  .tab.active{
+    background: var(--brass);
+    border-color: var(--brass);
+    color: #1A140D;
+    font-weight:600;
+  }
+  .tab:hover:not(.active){ border-color: var(--brass); color: var(--brass-light); }
+  .tab:focus-visible, .qty-btn:focus-visible, .add-btn:focus-visible, .action-btn:focus-visible{
+    outline: 2px solid var(--brass-light);
+    outline-offset: 2px;
+  }
+  .menu-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px,1fr));
+    gap:16px;
+  }
+  .item-card{
+    background: linear-gradient(155deg, var(--panel) 0%, var(--bg-soft) 100%);
+    border:1px solid var(--hair);
+    border-radius:16px;
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+    position:relative;
+    overflow:hidden;
+  }
+  .item-card::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0;
+    height:2px;
+    background: linear-gradient(90deg, transparent, var(--brass), transparent);
+    opacity:0;
+    transition: opacity .2s ease;
+  }
+  .item-card:hover{
+    border-color: rgba(192,138,68,0.45);
+    transform: translateY(-3px);
+    box-shadow: 0 16px 32px rgba(0,0,0,0.3);
+  }
+  .item-card:hover::before{ opacity:1; }
+  .item-emoji{ font-size:24px; opacity:0.92; }
+  .item-name{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:17px;
+    line-height:1.3;
+    letter-spacing:-0.1px;
+  }
+  .item-price{
+    font-family:'IBM Plex Mono',monospace;
+    color: var(--brass-light);
+    font-size:13.5px;
+    letter-spacing:0.02em;
+  }
+  .add-btn{
+    margin-top:auto;
+    background: transparent;
+    border:1px solid var(--brass);
+    color: var(--brass-light);
+    border-radius:9px;
+    padding:10px 12px;
+    font-weight:600;
+    font-size:12.5px;
+    letter-spacing:0.03em;
+    cursor:pointer;
+    transition: background .18s ease, color .18s ease;
+  }
+  .add-btn:hover{ background: var(--brass); color:#1A140D; }
+
+  /* ---- Receipt side ---- */
+  .receipt-wrap{ position: sticky; top: 24px; }
+  .receipt{
+    background: var(--paper);
+    color: var(--ink);
+    font-family:'IBM Plex Mono',monospace;
+    padding: 32px 26px 40px;
+    border-radius: 3px 3px 0 0;
+    position:relative;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.45), 0 2px 0 var(--brass) inset;
+  }
+  .receipt::after{
+    content:"";
+    display:block;
+    position:absolute;
+    left:0; right:0; bottom:-14px;
+    height:14px;
+    background:
+      linear-gradient(-45deg, transparent 50%, var(--paper) 50%) 0 0/14px 14px,
+      linear-gradient(45deg, transparent 50%, var(--paper) 50%) 0 0/14px 14px;
+    background-repeat: repeat-x;
+  }
+  .receipt-head{
+    text-align:center;
+    border-bottom: 1px dashed var(--muted-dark);
+    padding-bottom:16px;
+    margin-bottom:16px;
+  }
+  .cafe-name{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:21px;
+    letter-spacing:0.3px;
+  }
+  .cafe-sub{
+    font-size:10px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color: var(--muted-dark);
+    margin-top:4px;
+  }
+  .receipt-meta{
+    font-size:11px;
+    color: var(--muted-dark);
+    margin-top:10px;
+    display:flex;
+    justify-content:space-between;
+  }
+  .cart-empty{
+    text-align:center;
+    color: var(--muted-dark);
+    font-size:13px;
+    padding: 34px 0;
+    font-family:'Inter',sans-serif;
+  }
+  .cart-line{
+    display:grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap:8px;
+    align-items:center;
+    font-size:13px;
+    padding:9px 0;
+    border-bottom:1px dotted var(--line);
+  }
+  .cart-line .name{ font-weight:600; }
+  .qty-controls{
+    display:flex;
+    align-items:center;
+    gap:7px;
+  }
+  .qty-btn{
+    width:22px; height:22px;
+    border-radius:5px;
+    border:1px solid var(--ink);
+    background:transparent;
+    color:var(--ink);
+    font-family:'IBM Plex Mono',monospace;
+    cursor:pointer;
+    line-height:1;
+    font-size:14px;
+    transition: background .12s ease, color .12s ease;
+  }
+  .qty-btn:hover{ background: var(--brass-dark); color: var(--paper); border-color: var(--brass-dark); }
+  .line-total{ font-weight:600; min-width:66px; text-align:right; }
+  .totals{ margin-top:18px; font-size:13px; }
+  .totals-row{
+    display:flex;
+    justify-content:space-between;
+    padding:4px 0;
+    color: var(--muted-dark);
+  }
+  .totals-row.grand{
+    border-top: 1px dashed var(--muted-dark);
+    margin-top:10px;
+    padding-top:12px;
+    font-size:17px;
+    font-weight:700;
+    color: var(--ink);
+  }
+  .order-note{
+    text-align:center;
+    font-size:11px;
+    color: var(--muted-dark);
+    margin-top:22px;
+    font-style:italic;
+    font-family:'Fraunces',serif;
+  }
+  .qr-block{
+    margin-top:20px;
+    padding-top:18px;
+    border-top: 1px dashed var(--muted-dark);
+    text-align:center;
+  }
+  .qr-block .qr-label{
+    font-size:10px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color: var(--brass-dark);
+    font-weight:600;
+    margin-bottom:10px;
+  }
+  #qrcode{
+    display:inline-block;
+    padding:8px;
+    background:#fff;
+    border-radius:6px;
+    line-height:0;
+  }
+  .qr-block .qr-caption{
+    font-size:10px;
+    color: var(--muted-dark);
+    margin-top:8px;
+    font-family:'Inter',sans-serif;
+  }
+  .qr-block .qr-demo-stamp{
+    display:inline-block;
+    margin-top:8px;
+    font-size:10px;
+    letter-spacing:0.1em;
+    color: var(--brass-dark);
+    border:1px solid var(--brass-dark);
+    padding:2px 10px;
+    border-radius:999px;
+    transform: rotate(-2deg);
+  }
+  .actions{
+    display:flex;
+    gap:10px;
+    margin-top:20px;
+  }
+  .action-btn{
+    flex:1;
+    border:none;
+    border-radius:9px;
+    padding:12px;
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:0.02em;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+    transition: filter .15s ease, background .15s ease;
+  }
+  .action-btn.print{ background: linear-gradient(135deg, var(--brass-light), var(--brass-dark)); color:#1A140D; }
+  .action-btn.print:hover{ filter: brightness(1.08); }
+  .action-btn.clear{ background:transparent; border:1px solid var(--muted-dark); color: var(--muted-dark); }
+  .action-btn.clear:hover{ background: rgba(36,26,18,0.06); }
+
+  @media print{
+    body *{ visibility:hidden; }
+    .receipt, .receipt *{ visibility:visible; }
+    .receipt{ position:absolute; top:0; left:0; width:100%; box-shadow:none; }
+    .actions{ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brandmark">
+    <div class="ring">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 9H17C17 9 18.5 9 18.5 11C18.5 13 17 13 17 13H16.5" stroke="#DCB679" stroke-width="1.4" stroke-linecap="round"/>
+        <path d="M4 9V15C4 17.2091 5.79086 19 8 19H12C14.2091 19 16 17.2091 16 15V9H4Z" stroke="#DCB679" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M7 5.5C7 5.5 6.3 6.5 7 7.3" stroke="#DCB679" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M10 5C10 5 9.3 6 10 6.8" stroke="#DCB679" stroke-width="1.2" stroke-linecap="round"/>
+        <path d="M13 5.5C13 5.5 12.3 6.5 13 7.3" stroke="#DCB679" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Riya <em>Cafe</em></h1>
+      <div class="tagline">Order · bill yourself · pay & go</div>
+    </div>
+  </div>
+  <div class="badge">SELF-BILLING KIOSK</div>
+</header>
+
+<div class="layout">
+  <div>
+    <div class="tabs" id="tabs"></div>
+    <div class="menu-grid" id="menuGrid"></div>
+  </div>
+
+  <div class="receipt-wrap">
+    <div class="receipt" id="receipt">
+      <div class="receipt-head">
+        <div class="cafe-name">RIYA CAFE</div>
+        <div class="cafe-sub">Est. 2026 · Chennai</div>
+        <div class="receipt-meta">
+          <span id="orderNo">Order #001</span>
+          <span id="orderTime"></span>
+        </div>
+      </div>
+
+      <div id="cartBody">
+        <div class="cart-empty">Cart is empty — add items from the menu</div>
+      </div>
+
+      <div class="totals" id="totals" style="display:none">
+        <div class="totals-row"><span>Subtotal</span><span id="subtotal">₹0</span></div>
+        <div class="totals-row"><span>GST (5%)</span><span id="tax">₹0</span></div>
+        <div class="totals-row grand"><span>Total</span><span id="grandTotal">₹0</span></div>
+      </div>
+
+      <div class="qr-block" id="qrBlock" style="display:none">
+        <div class="qr-label">Scan to Pay</div>
+        <div id="qrcode"></div>
+        <div class="qr-caption">Sample QR — for demo only</div>
+        <span class="qr-demo-stamp">DEMO</span>
+      </div>
+
+      <div class="order-note">Thank you for visiting ☕</div>
+    </div>
+
+    <div class="actions">
+      <button class="action-btn print" onclick="printBill()">Print Bill</button>
+      <button class="action-btn clear" onclick="clearCart()">Clear</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- EDIT YOUR MENU HERE ----
+const MENU = {
+  "Hot Beverages": [
+    { name:"Filter Coffee", price:40, emoji:"☕" },
+    { name:"Masala Chai", price:30, emoji:"🫖" },
+    { name:"Ginger Chai", price:35, emoji:"🫚" },
+    { name:"Black Tea", price:25, emoji:"🍵" },
+    { name:"Green Tea", price:35, emoji:"🍃" },
+    { name:"Hot Chocolate", price:60, emoji:"🍫" },
+    { name:"Cappuccino", price:75, emoji:"☕" },
+    { name:"Latte", price:80, emoji:"☕" },
+    { name:"Espresso", price:55, emoji:"☕" },
+    { name:"Americano", price:65, emoji:"☕" },
+  ],
+  "Cold Beverages": [
+    { name:"Cold Coffee", price:70, emoji:"🥤" },
+    { name:"Iced Latte", price:85, emoji:"🥤" },
+    { name:"Iced Tea", price:60, emoji:"🧋" },
+    { name:"Fresh Lime Soda", price:45, emoji:"🍋" },
+    { name:"Mango Smoothie", price:90, emoji:"🥭" },
+    { name:"Cold Chocolate Milk", price:70, emoji:"🥛" },
+    { name:"Watermelon Juice", price:60, emoji:"🍉" },
+    { name:"Buttermilk", price:35, emoji:"🥛" },
+  ],
+  "Snacks": [
+    { name:"Veg Puff", price:35, emoji:"🥟" },
+    { name:"Egg Puff", price:40, emoji:"🥟" },
+    { name:"Samosa", price:25, emoji:"🔺" },
+    { name:"Grilled Sandwich", price:80, emoji:"🥪" },
+    { name:"Veg Sandwich", price:65, emoji:"🥪" },
+    { name:"French Fries", price:90, emoji:"🍟" },
+    { name:"Masala Vada", price:30, emoji:"🍩" },
+    { name:"Onion Bajji", price:40, emoji:"🧅" },
+    { name:"Bread Omelette", price:55, emoji:"🍳" },
+    { name:"Maggi Noodles", price:60, emoji:"🍜" },
+  ],
+  "Breakfast": [
+    { name:"Idli (2pc)", price:40, emoji:"🍥" },
+    { name:"Vada (2pc)", price:40, emoji:"🍩" },
+    { name:"Plain Dosa", price:50, emoji:"🥞" },
+    { name:"Masala Dosa", price:70, emoji:"🥞" },
+    { name:"Pongal", price:50, emoji:"🍚" },
+    { name:"Poori (2pc)", price:55, emoji:"🫓" },
+  ],
+  "Desserts": [
+    { name:"Brownie", price:70, emoji:"🍰" },
+    { name:"Cookies (2pc)", price:40, emoji:"🍪" },
+    { name:"Gulab Jamun (2pc)", price:45, emoji:"🍡" },
+    { name:"Vanilla Ice Cream", price:50, emoji:"🍨" },
+    { name:"Muffin", price:55, emoji:"🧁" },
+  ],
+  "Cakes": [
+    { name:"Chocolate Cake Slice", price:90, emoji:"🍫" },
+    { name:"Red Velvet Slice", price:110, emoji:"🎂" },
+    { name:"Black Forest Slice", price:100, emoji:"🍒" },
+    { name:"Pineapple Cake Slice", price:85, emoji:"🍍" },
+    { name:"Butterscotch Slice", price:95, emoji:"🎂" },
+    { name:"Cheesecake Slice", price:120, emoji:"🍰" },
+    { name:"Cupcake", price:50, emoji:"🧁" },
+    { name:"Whole Cake (0.5kg)", price:450, emoji:"🎂" },
+  ],
+};
+
+const TAX_RATE = 0.05;
+let cart = {};
+let orderNumber = 1;
+
+function renderTabs(){
+  const tabsEl = document.getElementById('tabs');
+  const categories = Object.keys(MENU);
+  tabsEl.innerHTML = categories.map((c,i)=>
+    `<button class="tab ${i===0?'active':''}" data-cat="${c}" onclick="selectTab('${c}')">${c}</button>`
+  ).join('');
+}
+
+function selectTab(cat){
+  document.querySelectorAll('.tab').forEach(t=>{
+    t.classList.toggle('active', t.dataset.cat === cat);
+  });
+  renderMenu(cat);
+}
+
+function renderMenu(cat){
+  const grid = document.getElementById('menuGrid');
+  const items = MENU[cat];
+  grid.innerHTML = items.map(item => `
+    <div class="item-card">
+      <div class="item-emoji">${item.emoji}</div>
+      <div class="item-name">${item.name}</div>
+      <div class="item-price">₹${item.price}</div>
+      <button class="add-btn" onclick="addToCart('${cat}','${item.name}',${item.price})">Add to bill</button>
+    </div>
+  `).join('');
+}
+
+function addToCart(cat, name, price){
+  const key = cat + '|' + name;
+  if(!cart[key]) cart[key] = { name, price, qty: 0 };
+  cart[key].qty += 1;
+  renderCart();
+}
+
+function changeQty(key, delta){
+  if(!cart[key]) return;
+  cart[key].qty += delta;
+  if(cart[key].qty <= 0) delete cart[key];
+  renderCart();
+}
+
+function clearCart(){
+  cart = {};
+  renderCart();
+}
+
+function renderCart(){
+  const body = document.getElementById('cartBody');
+  const totalsEl = document.getElementById('totals');
+  const keys = Object.keys(cart);
+
+  if(keys.length === 0){
+    body.innerHTML = '<div class="cart-empty">Cart is empty — add items from the menu</div>';
+    totalsEl.style.display = 'none';
+    return;
+  }
+
+  body.innerHTML = keys.map(key => {
+    const item = cart[key];
+    const lineTotal = item.price * item.qty;
+    return `
+      <div class="cart-line">
+        <span class="name">${item.name}</span>
+        <div class="qty-controls">
+          <button class="qty-btn" onclick="changeQty('${key}',-1)" aria-label="Decrease quantity">−</button>
+          <span>${item.qty}</span>
+          <button class="qty-btn" onclick="changeQty('${key}',1)" aria-label="Increase quantity">+</button>
+        </div>
+        <span>₹${item.price}</span>
+        <span class="line-total">₹${lineTotal}</span>
+      </div>
+    `;
+  }).join('');
+
+  const subtotal = keys.reduce((sum,key)=> sum + cart[key].price * cart[key].qty, 0);
+  const tax = Math.round(subtotal * TAX_RATE);
+  const grand = subtotal + tax;
+
+  document.getElementById('subtotal').textContent = '₹' + subtotal;
+  document.getElementById('tax').textContent = '₹' + tax;
+  document.getElementById('grandTotal').textContent = '₹' + grand;
+  totalsEl.style.display = 'block';
+
+  updateQR(grand);
+}
+
+let qrInstance = null;
+function updateQR(amount){
+  const qrBlock = document.getElementById('qrBlock');
+  const qrEl = document.getElementById('qrcode');
+  if(amount <= 0){
+    qrBlock.style.display = 'none';
+    return;
+  }
+  qrBlock.style.display = 'block';
+  // NOTE: this is a placeholder payload for demo purposes only —
+  // it does not link to any real UPI account or payment gateway.
+  const demoPayload = `DEMO-BILL|RiyaCafe|Order#${String(orderNumber).padStart(3,'0')}|Amount:₹${amount}`;
+  qrEl.innerHTML = '';
+  qrInstance = new QRCode(qrEl, {
+    text: demoPayload,
+    width: 110,
+    height: 110,
+    colorDark: "#241A12",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.M
+  });
+}
+
+function printBill(){
+  document.getElementById('orderTime').textContent = new Date().toLocaleString('en-IN', { hour:'2-digit', minute:'2-digit', day:'2-digit', month:'short' });
+  window.print();
+  orderNumber += 1;
+  document.getElementById('orderNo').textContent = 'Order #' + String(orderNumber).padStart(3,'0');
+}
+
+// init
+renderTabs();
+renderMenu(Object.keys(MENU)[0]);
+document.getElementById('orderTime').textContent = new Date().toLocaleString('en-IN', { hour:'2-digit', minute:'2-digit', day:'2-digit', month:'short' });
+</script>
+
+</body>
+</html>
